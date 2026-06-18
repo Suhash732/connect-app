@@ -79,7 +79,14 @@ export const ChatProvider = ({ children }) => {
       setNearbyError(null);
       const activeUsers = snapshot.docs
         .map(docSnap => ({ id: docSnap.id, ...docSnap.data() }))
-        .filter(user => user.userId && user.userId !== currentUser.id);
+        .filter(user => user.userId && user.userId !== currentUser.id)
+        .filter(user => {
+          // Client-side stale user cleanup (2 minute threshold)
+          if (!user.lastActive) return false;
+          // Support both Firestore Timestamp objects and raw milliseconds
+          const lastActiveMs = user.lastActive.toMillis ? user.lastActive.toMillis() : user.lastActive;
+          return Date.now() - lastActiveMs < 120000;
+        });
         
       console.log("Fetched active nearby users:", activeUsers);
       

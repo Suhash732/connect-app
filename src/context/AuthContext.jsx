@@ -8,48 +8,57 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // 1. Initial Load: Read from localStorage ONCE on mount
   useEffect(() => {
     const userStr = localStorage.getItem('connect_user');
-    let user = null;
     if (userStr) {
-      user = JSON.parse(userStr);
-      setCurrentUser(user);
+      setCurrentUser(JSON.parse(userStr));
     }
     setLoading(false);
-
-    let interval;
-    if (user) {
-      const userRef = doc(db, 'users', user.id);
-      
-      const setOnline = async () => {
-        try {
-          await setDoc(userRef, {
-            userId: user.id,
-            username: user.username || "User",
-            avatar: user.avatar || `https://api.dicebear.com/7.x/identicon/svg?seed=${Math.random()}&scale=80`,
-            isOnline: true,
-            lastActive: serverTimestamp()
-          }, { merge: true });
-        } catch (e) {
-          console.error("Presence update failed", e);
-        }
-      };
-
-      setOnline();
-      interval = setInterval(setOnline, 60000); 
-
-      const handleUnload = () => {
-        setDoc(userRef, { isOnline: false, lastActive: serverTimestamp() }, { merge: true });
-      };
-      window.addEventListener('beforeunload', handleUnload);
-
-      return () => {
-        clearInterval(interval);
-        window.removeEventListener('beforeunload', handleUnload);
-        setDoc(userRef, { isOnline: false, lastActive: serverTimestamp() }, { merge: true }).catch(()=>{});
-      };
-    }
   }, []);
+
+  // 2. Presence Management: Reacts to currentUser changes
+  useEffect(() => {
+    if (!currentUser) return;
+
+    const userRef = doc(db, 'users', currentUser.id);
+    let interval;
+    let isActive = true;
+    
+    const setOnline = async () => {
+      if (!isActive) return;
+      try {
+        await setDoc(userRef, {
+          userId: currentUser.id,
+          username: currentUser.username || "User",
+          avatar: currentUser.avatar || `https://api.dicebear.com/7.x/identicon/svg?seed=${Math.random()}&scale=80`,
+          isOnline: true,
+          lastActive: serverTimestamp()
+        }, { merge: true });
+      } catch (e) {
+        console.error("Presence update failed", e);
+      }
+    };
+
+    // Delay the initial online broadcast by 1500ms to allow any dying page's
+    // network packets (from refresh/unload) to clear the Firebase server first.
+    // This prevents the phantom offline race condition while keeping presence intact.
+    const initialTimeout = setTimeout(() => {
+      if (isActive) {
+        setOnline();
+        interval = setInterval(setOnline, 60000); 
+      }
+    }, 1500);
+
+    return () => {
+      isActive = false;
+      clearTimeout(initialTimeout);
+      if (interval) clearInterval(interval);
+      // We purposefully DO NOT use beforeunload to send isOnline: false.
+      // Unreliable browser unloads cause severe race conditions. We instead
+      // rely on the 60s heartbeat and ChatContext's lastActive client-side filter.
+    };
+  }, [currentUser]);
 
   const login = (username) => {
     const user = {
@@ -62,6 +71,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    if (currentUser) {
+      // Safely set offline ONLY on explicit logout
+      const userRef = doc(db, 'users', currentUser.id);
+      setDoc(userRef, { isOnline: false, lastActive: serverTimestamp() }, { merge: true }).catch(()=>{});
+    }
     setCurrentUser(null);
     localStorage.removeItem('connect_user');
   };
