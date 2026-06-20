@@ -1,11 +1,13 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, Timestamp, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { useAuth } from './AuthContext';
 
 const PostContext = createContext();
 
 export const PostProvider = ({ children }) => {
   const [posts, setPosts] = useState([]);
+  const { currentUser } = useAuth();
 
   useEffect(() => {
     // Fetch all posts sorted by newest, then we manually filter out expired ones
@@ -30,8 +32,8 @@ export const PostProvider = ({ children }) => {
         // Map backend schema to existing UI feed schema
         return {
           id: post.id,
-          author: post.userId || 'Anonymous',
-          avatar: `https://api.dicebear.com/7.x/identicon/svg?seed=${post.userId || Math.random()}&scale=80`,
+          author: post.username || post.userId || 'Anonymous',
+          avatar: post.avatar || `https://api.dicebear.com/7.x/identicon/svg?seed=${post.userId || Math.random()}&scale=80`,
           content: post.content,
           location: 'Nearby',
           // Gracefully fallback to Date.now() if createdAt is still pending server Timestamp resolving
@@ -57,7 +59,9 @@ export const PostProvider = ({ children }) => {
       // Fire-and-forget; onSnapshot listener takes care of UI updates automatically!
       await addDoc(collection(db, 'posts'), {
         content: content,
-        userId: "user1",
+        userId: currentUser?.id || "anonymous",
+        username: currentUser?.username || "Anonymous",
+        avatar: currentUser?.avatar || "",
         createdAt: serverTimestamp(),
         expiresAt: Timestamp.fromDate(oneHourFromNow)
       });
