@@ -80,7 +80,8 @@ export const AuthProvider = ({ children }) => {
         lastActive: serverTimestamp()
       }, { merge: true });
     } catch (e) {
-      console.error("Immediate presence update failed", e);
+      console.error("Firebase Firestore write error during login:", e.code, e.message, e);
+      throw e;
     }
   };
 
