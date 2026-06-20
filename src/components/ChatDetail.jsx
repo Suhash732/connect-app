@@ -5,7 +5,7 @@ import { ArrowLeft, Send, MoreVertical, Phone, Video, Clock, Check, CheckCheck }
 import { useChats } from '../context/ChatContext';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
-import { collection, query, orderBy, onSnapshot, doc, updateDoc, setDoc, arrayUnion } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc, setDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 
 const ChatDetail = () => {
   const { id } = useParams();
@@ -144,6 +144,21 @@ const ChatDetail = () => {
     } catch (error) {
       console.log("BLOCK_SAVE_ERROR", error);
       setToast("Unable to block user");
+    }
+  };
+
+  const executeUnblockUser = async () => {
+    const currentUserId = currentUser?.id;
+    const otherUserId = chat?.user?.id;
+    if (!currentUserId || !otherUserId) return;
+    try {
+      await updateDoc(doc(db, 'users', currentUserId), {
+        blockedUsers: arrayRemove(otherUserId)
+      });
+      setToast("User unblocked");
+    } catch (error) {
+      console.log("UNBLOCK_SAVE_ERROR", error);
+      setToast("Unable to unblock user");
     }
   };
 
@@ -362,7 +377,11 @@ const ChatDetail = () => {
                 <button
                   onClick={() => {
                     setShowMenu(false);
-                    setShowBlockModal(true);
+                    if (didIBlock) {
+                      executeUnblockUser();
+                    } else {
+                      setShowBlockModal(true);
+                    }
                   }}
                   style={{
                     width: '100%',
@@ -370,7 +389,7 @@ const ChatDetail = () => {
                     textAlign: 'left',
                     background: 'transparent',
                     border: 'none',
-                    color: '#FF4444',
+                    color: didIBlock ? '#4ADE80' : '#FF4444',
                     fontSize: '0.9rem',
                     cursor: 'pointer',
                     borderRadius: '4px'
@@ -378,7 +397,7 @@ const ChatDetail = () => {
                   onMouseOver={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.05)'}
                   onMouseOut={(e) => e.target.style.backgroundColor = 'transparent'}
                 >
-                  Block User
+                  {didIBlock ? '🔓 Unblock User' : '🚫 Block User'}
                 </button>
               </div>
             )}
