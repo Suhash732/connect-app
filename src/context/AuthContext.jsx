@@ -60,7 +60,7 @@ export const AuthProvider = ({ children }) => {
     };
   }, [currentUser]);
 
-  const login = (username) => {
+  const login = async (username) => {
     const user = {
       id: Math.random().toString(36).substr(2, 9),
       username,
@@ -68,6 +68,20 @@ export const AuthProvider = ({ children }) => {
     };
     setCurrentUser(user);
     localStorage.setItem('connect_user', JSON.stringify(user));
+
+    // Immediately create the user in Firestore so presence works without delay
+    try {
+      const userRef = doc(db, 'users', user.id);
+      await setDoc(userRef, {
+        userId: user.id,
+        username: user.username,
+        avatar: user.avatar,
+        isOnline: true,
+        lastActive: serverTimestamp()
+      }, { merge: true });
+    } catch (e) {
+      console.error("Immediate presence update failed", e);
+    }
   };
 
   const logout = () => {
