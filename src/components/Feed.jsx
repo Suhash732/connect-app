@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, Heart, Share2 } from 'lucide-react';
 import TopBar from './TopBar';
 import { usePosts } from '../context/PostContext';
+import PostItem from './PostItem';
 
 const Feed = () => {
   const { posts } = usePosts();
@@ -61,43 +61,7 @@ const Feed = () => {
           </div>
         ) : (
           posts.map((post, i) => (
-            <motion.div 
-              key={post.id}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05, duration: 0.3 }}
-              className="premium-panel"
-              style={{ padding: '24px' }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', alignItems: 'flex-start' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <img src={post.avatar} alt="avatar" style={{ width: '46px', height: '46px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', objectFit: 'cover' }} />
-                  <div>
-                    <div style={{ fontWeight: '600', fontSize: '1rem', color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>{post.author}</div>
-                    <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)', marginTop: '2px' }}>{post.location}</div>
-                  </div>
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.35)' }}>
-                  {Math.round((Date.now() - post.timestamp) / 60000)}m
-                </div>
-              </div>
-              
-              <p style={{ fontSize: '1.05rem', lineHeight: '1.5', color: 'var(--text-primary)', marginBottom: '20px', whiteSpace: 'pre-wrap', letterSpacing: '-0.01em' }}>
-                {post.content}
-              </p>
-
-              <div style={{ display: 'flex', gap: '24px', borderTop: '1px solid rgba(255,255,255,0.02)', paddingTop: '16px', marginTop: '20px' }}>
-                <button style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'rgba(255,255,255,0.4)', transition: 'all 0.2s', padding: '4px' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
-                  <Heart size={22} strokeWidth={2} /> <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{post.likes}</span>
-                </button>
-                <button style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'rgba(255,255,255,0.4)', transition: 'all 0.2s', padding: '4px' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
-                  <MessageSquare size={22} strokeWidth={2} /> <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{post.comments}</span>
-                </button>
-                <button style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'rgba(255,255,255,0.4)', marginLeft: 'auto', transition: 'all 0.2s', padding: '4px' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
-                  <Share2 size={22} strokeWidth={2} />
-                </button>
-              </div>
-            </motion.div>
+            <PostItem key={post.id} post={post} index={i} />
           ))
         )}
       </div>

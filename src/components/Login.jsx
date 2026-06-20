@@ -8,11 +8,15 @@ const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     if (username.trim().length > 2) {
-      login(username.trim());
-      navigate('/feed');
+      try {
+        await login(username.trim());
+        navigate('/feed');
+      } catch (error) {
+        console.error("Login navigation failed:", error);
+      }
     }
   };
 
