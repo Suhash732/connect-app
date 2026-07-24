@@ -4,6 +4,7 @@ import { collection, addDoc, getDoc, getDocs, query, where, serverTimestamp, onS
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import AlertManager from '../components/AlertManager';
+import NotificationService from '../services/notificationService';
 
 const ChatContext = createContext();
 
@@ -398,6 +399,10 @@ export const ChatProvider = ({ children }) => {
         const newWaveRef = await addDoc(wavesRef, waveData);
         console.log('Wave documented in Firestore');
         
+        if (userId && userId !== currentUser.id) {
+          await NotificationService.sendWaveNotification(currentUser, userId, newWaveRef.id);
+        }
+        
         // Listen to this specific wave to redirect sender when accepted
         const unsub = onSnapshot(newWaveRef, (docSnap) => {
           const data = docSnap.data();
@@ -429,6 +434,10 @@ export const ChatProvider = ({ children }) => {
 
   const sendMessage = async (chatId, text) => {
     if (!currentUser) return false;
+    
+    const existingChat = chats.find(c => c.id === chatId);
+    const receiverId = existingChat?.user?.id;
+
     try {
       console.log("MESSAGE_SEND_START");
       const chatRef = doc(db, 'chats', chatId);
@@ -467,6 +476,12 @@ export const ChatProvider = ({ children }) => {
         timestamp: serverTimestamp()
       });
       console.log("MESSAGE_SEND_SUCCESS");
+
+      if (receiverId && receiverId !== currentUser.id) {
+        const messagePreview = text.length > 50 ? text.substring(0, 50) + '...' : text;
+        await NotificationService.sendMessageNotification(currentUser, receiverId, chatId, messagePreview);
+      }
+
       return true;
     } catch (error) {
       console.error("MESSAGE_SEND_ERROR", error);

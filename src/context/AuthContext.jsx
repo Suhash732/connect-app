@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { signInAnonymously, onAuthStateChanged, signOut } from 'firebase/auth';
 
 const AuthContext = createContext();
 
@@ -8,13 +9,25 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // 1. Initial Load: Read from localStorage ONCE on mount
+  // 1. Initial Load: Restore session via Firebase Auth
   useEffect(() => {
-    const userStr = localStorage.getItem('connect_user');
-    if (userStr) {
-      setCurrentUser(JSON.parse(userStr));
-    }
-    setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        const userStr = localStorage.getItem('connect_user');
+        let userObj = userStr ? JSON.parse(userStr) : {
+          username: "User",
+          avatar: `https://api.dicebear.com/7.x/identicon/svg?seed=${firebaseUser.uid}&scale=80`
+        };
+        // Guarantee we use the Firebase UID, replacing any old Math.random() ID
+        userObj = { ...userObj, id: firebaseUser.uid };
+        setCurrentUser(userObj);
+      } else {
+        setCurrentUser(null);
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   // 2. Presence Management: Reacts to currentUser changes
@@ -61,31 +74,42 @@ export const AuthProvider = ({ children }) => {
   }, [currentUser]);
 
   const login = async (username) => {
-    const user = {
-      id: Math.random().toString(36).substr(2, 9),
-      username,
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`
-    };
-    setCurrentUser(user);
-    localStorage.setItem('connect_user', JSON.stringify(user));
-
-    // Immediately create the user in Firestore so presence works without delay
     try {
+      // Authenticate anonymously first
+      const userCredential = await signInAnonymously(auth);
+      const uid = userCredential.user.uid;
+      
+      const user = {
+        id: uid,
+        username,
+        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`
+      };
+      
+      setCurrentUser(user);
+      localStorage.setItem('connect_user', JSON.stringify(user));
+
+      // After successful authentication, create the user document in Firestore
       const userRef = doc(db, 'users', user.id);
       await setDoc(userRef, {
         userId: user.id,
         username: user.username,
         avatar: user.avatar,
         isOnline: true,
-        lastActive: serverTimestamp()
+        lastActive: serverTimestamp(),
+        notificationPreferences: {
+          likes: true,
+          comments: true,
+          messages: true,
+          waves: true
+        }
       }, { merge: true });
     } catch (e) {
-      console.error("Firebase Firestore write error during login:", e.code, e.message, e);
+      console.error("Firebase Authentication/Firestore error during login:", e.code, e.message, e);
       throw e;
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
     if (currentUser) {
       // Safely set offline ONLY on explicit logout
       const userRef = doc(db, 'users', currentUser.id);
@@ -93,6 +117,7 @@ export const AuthProvider = ({ children }) => {
     }
     setCurrentUser(null);
     localStorage.removeItem('connect_user');
+    await signOut(auth).catch(()=>{});
   };
 
   const updateProfile = (updates) => {

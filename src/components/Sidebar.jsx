@@ -1,16 +1,19 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Users, MessageCircle, User, Plus } from 'lucide-react';
+import { Home, Users, MessageCircle, User, Plus, Bell } from 'lucide-react';
+import { useNotifications } from '../context/NotificationContext';
 
 const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { unreadCount } = useNotifications();
 
   const navItems = [
     { id: 'feed', path: '/feed', icon: <Home size={28} />, label: 'Home' },
     { id: 'connect', path: '/connect', icon: <Users size={28} />, label: 'Connect' },
     { id: 'chats', path: '/chats', icon: <MessageCircle size={28} />, label: 'Messages' },
     { id: 'create', path: '/create', icon: <Plus size={28} />, label: 'Create Post' },
+    { id: 'notifications', path: '/notifications', icon: <Bell size={28} />, label: 'Notifications' },
     { id: 'profile', path: '/profile', icon: <User size={28} />, label: 'Profile' },
   ];
 
@@ -69,6 +72,21 @@ const Sidebar = () => {
               )}
               {React.cloneElement(item.icon, { strokeWidth: isActive ? 2.5 : 2, style: { opacity: isActive ? 1 : 0.8 } })}
               <span style={{ letterSpacing: '-0.01em' }}>{item.label}</span>
+              {item.id === 'notifications' && unreadCount > 0 && (
+                <div style={{
+                  marginLeft: 'auto',
+                  backgroundColor: '#ef4444',
+                  color: 'white',
+                  fontSize: '0.75rem',
+                  fontWeight: 'bold',
+                  padding: '2px 6px',
+                  borderRadius: '10px',
+                  minWidth: '20px',
+                  textAlign: 'center'
+                }}>
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </div>
+              )}
             </button>
           );
         })}

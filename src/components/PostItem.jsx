@@ -4,6 +4,7 @@ import { MessageSquare, Heart, Share2, Send } from 'lucide-react';
 import { db } from '../firebase';
 import { doc, setDoc, deleteDoc, collection, addDoc, onSnapshot, serverTimestamp, query, orderBy, getDoc } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
+import NotificationService from '../services/notificationService';
 
 const PostItem = ({ post, index }) => {
   const { currentUser } = useAuth();
@@ -70,6 +71,16 @@ const PostItem = ({ post, index }) => {
           avatar: currentUser.avatar || "",
           createdAt: serverTimestamp()
         });
+
+        // Get post author's userId to send notification
+        const postRef = doc(db, 'posts', post.id);
+        const postSnap = await getDoc(postRef);
+        if (postSnap.exists()) {
+          const receiverId = postSnap.data().userId;
+          if (receiverId && receiverId !== "anonymous") {
+            await NotificationService.sendLikeNotification(currentUser, receiverId, post.id);
+          }
+        }
       }
     } catch (error) {
       console.error("Failed to toggle like:", error);
@@ -97,6 +108,16 @@ const PostItem = ({ post, index }) => {
         avatar: currentUser.avatar || "",
         createdAt: serverTimestamp()
       });
+      
+      // Get post author's userId to send notification
+      const postRef = doc(db, 'posts', post.id);
+      const postSnap = await getDoc(postRef);
+      if (postSnap.exists()) {
+        const receiverId = postSnap.data().userId;
+        if (receiverId && receiverId !== "anonymous") {
+          await NotificationService.sendCommentNotification(currentUser, receiverId, post.id, trimmedText);
+        }
+      }
       
       setCommentText('');
     } catch (error) {

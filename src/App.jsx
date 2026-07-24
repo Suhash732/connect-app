@@ -1,11 +1,12 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Home, Plus, Users, MessageCircle, User } from 'lucide-react';
+import { Home, Plus, Users, MessageCircle, User, Bell } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PostProvider } from './context/PostContext';
 import { ChatProvider } from './context/ChatContext';
 import { SettingsProvider } from './context/SettingsContext';
+import { NotificationProvider, useNotifications } from './context/NotificationContext';
 import Login from './components/Login';
 import Feed from './components/Feed';
 import CreatePost from './components/CreatePost';
@@ -18,12 +19,14 @@ import Sidebar from './components/Sidebar';
 import SettingsNotifications from './components/SettingsNotifications';
 import SettingsPrivacy from './components/SettingsPrivacy';
 import SettingsApp from './components/SettingsApp';
+import Notifications from './components/Notifications';
 import IncomingWavePopup from './components/IncomingWavePopup';
 import './index.css';
 
 const BottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { unreadCount } = useNotifications();
   
   // Hide bottom nav on specific routes
   const hidePaths = ['/create', '/chat/', '/settings/'];
@@ -34,6 +37,7 @@ const BottomNav = () => {
     { id: 'connect', path: '/connect', icon: <Users size={22} className="nav-icon" />, label: 'Connect' },
     { id: 'create', path: '/create', icon: <Plus size={24} />, label: '', special: true },
     { id: 'chats', path: '/chats', icon: <MessageCircle size={22} className="nav-icon" />, label: 'Messages' },
+    { id: 'notifications', path: '/notifications', icon: <Bell size={22} className="nav-icon" />, label: 'Alerts' },
     { id: 'profile', path: '/profile', icon: <User size={22} className="nav-icon" />, label: 'Profile' },
   ];
 
@@ -57,8 +61,27 @@ const BottomNav = () => {
             key={item.id} 
             className={`nav-item ${isActive ? 'active' : ''}`}
             onClick={() => navigate(item.path)}
-            style={{ opacity: isActive ? 1 : 0.6, transition: 'opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)' }}
+            style={{ opacity: isActive ? 1 : 0.6, transition: 'opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)', position: 'relative' }}
           >
+            {item.id === 'notifications' && unreadCount > 0 && (
+              <div style={{
+                position: 'absolute',
+                top: '4px',
+                right: 'calc(50% - 16px)',
+                backgroundColor: '#ef4444',
+                color: 'white',
+                fontSize: '0.65rem',
+                fontWeight: 'bold',
+                padding: '2px 4px',
+                borderRadius: '10px',
+                minWidth: '16px',
+                textAlign: 'center',
+                lineHeight: 1,
+                border: '2px solid var(--background)'
+              }}>
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </div>
+            )}
             {React.cloneElement(item.icon, { 
               color: isActive ? '#FFFFFF' : 'rgba(255,255,255,0.6)',
               strokeWidth: isActive ? 2.5 : 2
@@ -115,6 +138,11 @@ const AnimatedRoutes = () => {
             <EditProfile />
           </motion.div>
         } />
+        <Route path="/notifications" element={
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} style={{height: '100%'}}>
+            <Notifications />
+          </motion.div>
+        } />
         
         {/* Settings Routes */}
         <Route path="/settings/notifications" element={
@@ -150,14 +178,16 @@ const MainApp = () => {
     <SettingsProvider>
       <PostProvider>
         <ChatProvider>
-          <Sidebar />
-          <IncomingWavePopup />
-          <div className="content-area-wrapper">
-            <main className="content-area">
-              <AnimatedRoutes />
-            </main>
-            <BottomNav />
-          </div>
+          <NotificationProvider>
+            <Sidebar />
+            <IncomingWavePopup />
+            <div className="content-area-wrapper">
+              <main className="content-area">
+                <AnimatedRoutes />
+              </main>
+              <BottomNav />
+            </div>
+          </NotificationProvider>
         </ChatProvider>
       </PostProvider>
     </SettingsProvider>

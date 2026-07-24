@@ -23,7 +23,11 @@ const SettingsNotifications = () => {
   const [prefs, setPrefs] = useState({
     waveAlerts: true,
     waveAcceptedAlerts: true,
-    messageAlerts: true
+    messageAlerts: true,
+    likes: true,
+    comments: true,
+    messages: true,
+    waves: true
   });
   const [loading, setLoading] = useState(true);
   const [saveError, setSaveError] = useState(null);
@@ -41,6 +45,10 @@ const SettingsNotifications = () => {
             waveAlerts: true, 
             waveAcceptedAlerts: true, 
             messageAlerts: true,
+            likes: true,
+            comments: true,
+            messages: true,
+            waves: true,
             ...docSnap.data().notificationPreferences
           });
           console.log("NOTIFICATION_PREFS_LOAD_SUCCESS");
@@ -130,6 +138,45 @@ const SettingsNotifications = () => {
                 <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)' }}>Get alerted when a new message arrives</div>
               </div>
               <Toggle checked={prefs.messageAlerts} onChange={(e) => handleToggle('messageAlerts', e.target.checked)} disabled={loading} />
+            </div>
+
+          </div>
+        </section>
+
+        <section style={{ opacity: loading ? 0.5 : 1, transition: 'opacity 0.3s', pointerEvents: loading ? 'none' : 'auto' }}>
+          <h3 style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #9ca3af)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '12px', paddingLeft: '8px', fontWeight: '600' }}>Notification Preferences</h3>
+          <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.04)', overflow: 'hidden' }}>
+            
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+              <div>
+                <div style={{ fontWeight: '500', color: '#FFFFFF', marginBottom: '2px' }}>Receive Like Notifications</div>
+                <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)' }}>Get notified when someone likes your post</div>
+              </div>
+              <Toggle checked={prefs.likes} onChange={(e) => handleToggle('likes', e.target.checked)} disabled={loading} />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+              <div>
+                <div style={{ fontWeight: '500', color: '#FFFFFF', marginBottom: '2px' }}>Receive Comment Notifications</div>
+                <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)' }}>Get notified when someone comments on your post</div>
+              </div>
+              <Toggle checked={prefs.comments} onChange={(e) => handleToggle('comments', e.target.checked)} disabled={loading} />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+              <div>
+                <div style={{ fontWeight: '500', color: '#FFFFFF', marginBottom: '2px' }}>Receive Message Notifications</div>
+                <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)' }}>Get notified when you receive a message</div>
+              </div>
+              <Toggle checked={prefs.messages} onChange={(e) => handleToggle('messages', e.target.checked)} disabled={loading} />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px' }}>
+              <div>
+                <div style={{ fontWeight: '500', color: '#FFFFFF', marginBottom: '2px' }}>Receive Wave Notifications</div>
+                <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)' }}>Get notified when someone waves at you</div>
+              </div>
+              <Toggle checked={prefs.waves} onChange={(e) => handleToggle('waves', e.target.checked)} disabled={loading} />
             </div>
 
           </div>

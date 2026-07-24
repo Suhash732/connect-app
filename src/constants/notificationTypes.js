@@ -1,0 +1,6 @@
+export const NOTIFICATION_TYPES = {
+  LIKE: 'LIKE',
+  COMMENT: 'COMMENT',
+  MESSAGE: 'MESSAGE',
+  WAVE: 'WAVE'
+};

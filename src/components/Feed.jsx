@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from './TopBar';
 import { usePosts } from '../context/PostContext';
@@ -7,6 +8,43 @@ import PostItem from './PostItem';
 const Feed = () => {
   const { posts } = usePosts();
   const [toast, setToast] = useState('');
+  const location = useLocation();
+  const highlightTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    if (posts.length === 0) return;
+
+    const params = new URLSearchParams(location.search);
+    const postId = params.get('post');
+
+    if (postId) {
+      setTimeout(() => {
+        const element = document.getElementById(`post-${postId}`);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          
+          element.style.transition = 'all 0.5s ease';
+          element.style.boxShadow = '0 0 0 2px var(--accent-blue), 0 4px 20px rgba(59, 130, 246, 0.2)';
+          element.style.backgroundColor = 'rgba(59, 130, 246, 0.08)';
+          
+          if (highlightTimeoutRef.current) {
+            clearTimeout(highlightTimeoutRef.current);
+          }
+          
+          highlightTimeoutRef.current = setTimeout(() => {
+            if (element) {
+              element.style.boxShadow = 'none';
+              element.style.backgroundColor = 'transparent';
+            }
+          }, 2000);
+        }
+      }, 100);
+    }
+    
+    return () => {
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    };
+  }, [location.search, posts.length]);
 
   useEffect(() => {
     const t = sessionStorage.getItem('connect_toast');
@@ -61,7 +99,9 @@ const Feed = () => {
           </div>
         ) : (
           posts.map((post, i) => (
-            <PostItem key={post.id} post={post} index={i} />
+            <div key={post.id} id={`post-${post.id}`} style={{ borderRadius: '16px' }}>
+              <PostItem post={post} index={i} />
+            </div>
           ))
         )}
       </div>
